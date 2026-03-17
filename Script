@@ -1,0 +1,102 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+-- UI Aanmaken
+local ScreenGui = Instance.new("ScreenGui", LocalPlayer:WaitForChild("PlayerGui"))
+ScreenGui.ResetOnSpawn = false
+
+local Frame = Instance.new("Frame", ScreenGui)
+Frame.Size = UDim2.new(0, 200, 0, 180)
+Frame.Position = UDim2.new(0.05, 0, 0.4, 0)
+Frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+Frame.Active = true
+Frame.Draggable = true -- Je kunt het menu verslepen
+
+local function createButton(name, pos, color)
+    local btn = Instance.new("TextButton", Frame)
+    btn.Size = UDim2.new(0, 180, 0, 40)
+    btn.Position = pos
+    btn.Text = name
+    btn.BackgroundColor3 = color
+    btn.TextColor3 = Color3.new(1, 1, 1)
+    btn.Font = Enum.Font.SourceSansBold
+    btn.TextSize = 18
+    return btn
+end
+
+local espBtn = createButton("Toggle Red ESP", UDim2.new(0, 10, 0, 10), Color3.fromRGB(200, 50, 50))
+local tracerBtn = createButton("Toggle Tracers", UDim2.new(0, 10, 0, 60), Color3.fromRGB(50, 150, 50))
+local invisBtn = createButton("Go Invisible (Local)", UDim2.new(0, 10, 0, 110), Color3.fromRGB(50, 50, 200))
+
+-- Variabelen voor toggles
+local espEnabled = false
+local tracersEnabled = false
+
+-- ESP & Tracers Functie
+local function updateESP()
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+            local char = player.Character
+            
+            -- Rode Highlight (ESP)
+            local highlight = char:FindFirstChild("ESPHighlight")
+            if espEnabled then
+                if not highlight then
+                    highlight = Instance.new("Highlight", char)
+                    highlight.Name = "ESPHighlight"
+                    highlight.FillColor = Color3.new(1, 0, 0)
+                    highlight.OutlineColor = Color3.new(1, 1, 1)
+                end
+            elseif highlight then
+                highlight:Destroy()
+            end
+
+            -- Tracers (Lijnen)
+            local tracer = char:FindFirstChild("TracerLine")
+            if tracersEnabled then
+                if not tracer then
+                    -- We gebruiken een Attachment en een Beam om een lijn te trekken
+                    local att0 = Instance.new("Attachment", LocalPlayer.Character.HumanoidRootPart)
+                    local att1 = Instance.new("Attachment", char.HumanoidRootPart)
+                    tracer = Instance.new("Beam", char)
+                    tracer.Name = "TracerLine"
+                    tracer.Attachment0 = att0
+                    tracer.Attachment1 = att1
+                    tracer.Width0 = 0.1
+                    tracer.Width1 = 0.1
+                    tracer.FaceCamera = true
+                    tracer.Color = ColorSequence.new(Color3.new(1, 1, 1))
+                end
+            elseif tracer then
+                if char:FindFirstChild("TracerLine") then char.TracerLine:Destroy() end
+            end
+        end
+    end
+end
+
+-- Button Events
+espBtn.MouseButton1Click:Connect(function()
+    espEnabled = not espEnabled
+    espBtn.Text = espEnabled and "ESP: ON" or "ESP: OFF"
+end)
+
+tracerBtn.MouseButton1Click:Connect(function()
+    tracersEnabled = not tracersEnabled
+    tracerBtn.Text = tracersEnabled and "Tracers: ON" or "Tracers: OFF"
+end)
+
+invisBtn.MouseButton1Click:Connect(function()
+    local char = LocalPlayer.Character
+    if char then
+        for _, part in pairs(char:GetDescendants()) do
+            if part:IsA("BasePart") or part:IsA("Decal") then
+                part.Transparency = (part.Transparency == 1) and 0 or 1
+            end
+        end
+        invisBtn.Text = char.Head.Transparency == 1 and "Invisible: ON" or "Invisible: OFF"
+    end
+end)
+
+-- Loop om alles up-to-date te houden
+RunService.RenderStepped:Connect(updateESP)
